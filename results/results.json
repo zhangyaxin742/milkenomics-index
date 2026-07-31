@@ -11,7 +11,7 @@
   "n_obs_primary": 72,
   "n_interpolated": 2,
   "schema_version": 1,
-  "generated_at": "2026-07-31T03:03:40Z",
+  "generated_at": "2026-07-31T03:04:28Z",
   "data_retrieved": "2026-07-30",
   "citations": [
    "U.S. Bureau of Labor Statistics via FRED (APU0000709112)",
@@ -4380,6 +4380,30 @@
     }
    }
   }
+ },
+ "sensitivity": {
+  "dropped_months": [
+   "2025-10-01"
+  ],
+  "granger_trivariate": [
+   {
+    "direction": "dln_rmilk -> d_sent",
+    "lags": 1,
+    "wald_stat": 1.1016,
+    "p_value": 0.2939,
+    "verdict_05": "fail_to_reject",
+    "verdict_10": "fail_to_reject"
+   },
+   {
+    "direction": "d_sent -> dln_rmilk",
+    "lags": 1,
+    "wald_stat": 0.0101,
+    "p_value": 0.9198,
+    "verdict_05": "fail_to_reject",
+    "verdict_10": "fail_to_reject"
+   }
+  ],
+  "verdicts_flipped": []
  },
  "hypotheses": [
   {

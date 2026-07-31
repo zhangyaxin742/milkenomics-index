@@ -7,8 +7,10 @@ from __future__ import annotations
 import numpy as np
 
 from . import analysis, transforms
-from .config import PRIMARY_WINDOW, ROBUSTNESS_WINDOW, SEED
-from .data import load_panel, window
+import pandas as pd
+
+from .config import PRIMARY_WINDOW, ROBUSTNESS_WINDOW, SEED, SERIES
+from .data import load_panel, load_series, window
 from .export import series_records, write_results
 
 # Variables entering the VAR systems (PRD §3.4.4).
@@ -46,6 +48,23 @@ def run_window(features, start: str, end: str, label: str) -> dict:
     return out
 
 
+def interpolation_sensitivity(features, panel_raw, primary: dict) -> dict:
+    """PRD §3.3: primary-window Granger verdicts must survive dropping the
+    interpolated month(s); report both if any verdict flips."""
+    gap_months = panel_raw.loc[slice(*PRIMARY_WINDOW)]
+    gap_months = gap_months[gap_months.isna().any(axis=1)].index
+    tri = window(features[TRIVARIATE], *PRIMARY_WINDOW).drop(gap_months, errors="ignore")
+    res, _ = analysis.fit_var(tri, primary["lag_selection"]["chosen"])
+    tests = analysis.granger_tests(res, GRANGER_PAIRS)
+    baseline = {t["direction"]: t["verdict_05"] for t in primary["granger"]["trivariate"]}
+    flipped = [t["direction"] for t in tests if t["verdict_05"] != baseline[t["direction"]]]
+    return {
+        "dropped_months": [d.strftime("%Y-%m-%d") for d in gap_months],
+        "granger_trivariate": tests,
+        "verdicts_flipped": flipped,
+    }
+
+
 def evaluate_hypotheses(primary: dict) -> list[dict]:
     """Map pre-registered H1-H3 (PRD §3.2) to test outcomes on the primary window."""
     g = {t["direction"]: t for t in primary["granger"]["trivariate"]}
@@ -80,6 +99,7 @@ def evaluate_hypotheses(primary: dict) -> list[dict]:
 def main() -> None:
     np.random.seed(SEED)
     panel, n_interp = load_panel()
+    panel_raw = pd.concat([load_series(k) for k in SERIES], axis=1)
     features = transforms.build_features(panel)
     rc = transforms.rolling_corr(features)
 
@@ -90,6 +110,7 @@ def main() -> None:
 
     primary = run_window(features, *PRIMARY_WINDOW, label="primary_2020_2025")
     robustness = run_window(features, *ROBUSTNESS_WINDOW, label="robustness_2015_2025")
+    sensitivity = interpolation_sensitivity(features, panel_raw, primary)
 
     payload = {
         "meta": {
@@ -108,6 +129,7 @@ def main() -> None:
         },
         "stationarity": stationarity,
         "windows": {"primary": primary, "robustness": robustness},
+        "sensitivity": sensitivity,
         "hypotheses": evaluate_hypotheses(primary),
     }
     write_results(payload)
