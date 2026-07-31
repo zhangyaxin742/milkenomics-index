@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology — Milkenomics Index</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">milkenomics<span>·index</span></a>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a class="active" href="methodology.html">Methodology</a>
+      <a href="results.html">Results</a>
+      <a href="discussion.html">Discussion</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Methodology</h1>
+  <p class="lede">
+    This page summarizes the pre-registered design. The authoritative version
+    is <a href="https://github.com/ezrazhang7/milkenomics-index/blob/main/docs/PRD.md">PRD.md
+    §3</a> in the repository, committed before estimation.
+  </p>
+
+  <h2>Data</h2>
+  <table>
+    <tr><th>Variable</th><th>Series</th><th>Units</th><th>Role</th></tr>
+    <tr><td>milk</td><td>APU0000709112 (BLS avg. price, whole milk, gallon)</td>
+        <td>USD, NSA, monthly</td><td>Price signal under study</td></tr>
+    <tr><td>sent</td><td>UMCSENT (Univ. of Michigan Consumer Sentiment)</td>
+        <td>Index 1966:Q1=100, NSA</td><td>Outcome of interest</td></tr>
+    <tr><td>cpi</td><td>CPIAUCSL (CPI-U all items)</td>
+        <td>Index 1982-84=100, SA</td><td>Deflator + inflation control</td></tr>
+  </table>
+  <p class="note">
+    BLS cautions that average-price series measure price <em>levels</em>, not
+    change; we use it deliberately because the posted shelf price is the
+    salience object, and we work with our own log-differences of the
+    CPI-deflated series. The single missing month (2025-10, a data-collection
+    disruption) is linearly interpolated and a sensitivity re-run excluding it
+    is published alongside the main results.
+  </p>
+
+  <h2>Pre-registered hypotheses</h2>
+  <div class="card">
+    <p><strong>H1</strong> — Lagged changes in real milk prices Granger-cause changes
+    in consumer sentiment, controlling for headline inflation (expected sign: negative).</p>
+    <p><strong>H2</strong> — Lagged sentiment changes do <em>not</em> Granger-cause milk
+    price changes (retail dairy pricing is supply-chain driven at monthly frequency).</p>
+    <p><strong>H3</strong> — Log real milk price and log sentiment are not cointegrated
+    (Johansen rank 0). If rank &ge; 1, a VECM replaces the VAR in differences.</p>
+  </div>
+
+  <h2>Estimation sequence</h2>
+  <ol>
+    <li><strong>Descriptives</strong> — levels, YoY changes, real milk price,
+      rolling 12-month correlation of &Delta;ln real milk vs. &Delta;sentiment.</li>
+    <li><strong>Stationarity</strong> — ADF (H0: unit root) and KPSS (H0:
+      stationary) on each candidate transform. A series is treated as I(0) only
+      if ADF rejects at 5% <em>and</em> KPSS fails to reject at 5%.</li>
+    <li><strong>Lag selection</strong> — AIC/BIC/HQIC over p &isin; [1,6]; BIC
+      governs given n = 72 (small-sample parsimony), AIC reported.</li>
+    <li><strong>VAR</strong> — bivariate (&Delta;ln real milk, &Delta;sentiment)
+      baseline; trivariate adds YoY CPI inflation. Required diagnostics:
+      stability (eigenvalue moduli &lt; 1) and Ljung–Box residual whiteness.</li>
+    <li><strong>Granger causality</strong> — Wald tests both directions;
+      p-values published, verdicts at both &alpha; = 0.05 and 0.10.</li>
+    <li><strong>Cointegration</strong> — Johansen trace test on log levels.</li>
+    <li><strong>IRFs &amp; FEVD</strong> — orthogonalized (Cholesky, price
+      ordered first), 12-month horizon, simulated 95% bands, seeded for
+      determinism.</li>
+  </ol>
+
+  <h2>Sample windows</h2>
+  <p>
+    <strong>Primary:</strong> 2020-01 to 2025-12 (72 obs., per the project's
+    stated scope). <strong>Robustness:</strong> 2015-01 to 2025-12 (132 obs.)
+    to check that findings are not artifacts of the COVID/inflation regime.
+  </p>
+
+  <h2>Threats to validity</h2>
+  <ul>
+    <li>Small sample (72 monthly observations) limits power; nulls here are
+      "no detectable effect at this n," not proof of absence.</li>
+    <li>A structural break (COVID-19) sits inside the primary window.</li>
+    <li>National aggregation masks regional price dispersion.</li>
+    <li>Omitted salient prices (gasoline, eggs) and media coverage.</li>
+    <li>Sentiment is survey-based and subject to revision.</li>
+  </ul>
+  <p class="note">
+    Deep-learning models (the repo's original stub direction) are explicitly
+    out of scope for v1: with 72 observations an LSTM cannot be defended.
+    See PRD §3.4.8.
+  </p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    Pre-registered in <code>docs/PRD.md</code> (commit history is the
+    timestamp). Analyses added after seeing results are labeled exploratory.
+  </div>
+</footer>
+</body>
+</html>

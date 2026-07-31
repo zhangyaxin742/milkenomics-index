@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results — Milkenomics Index</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">milkenomics<span>·index</span></a>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a href="methodology.html">Methodology</a>
+      <a class="active" href="results.html">Results</a>
+      <a href="discussion.html">Discussion</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Results</h1>
+  <p class="lede" id="vintage"></p>
+  <p id="load-error"></p>
+
+  <h2>1 · Descriptives</h2>
+  <div id="chart-real" class="chart"></div>
+  <div id="chart-yoy" class="chart"></div>
+  <div id="chart-corr" class="chart"></div>
+  <p class="note">
+    The rolling correlation moves through zero repeatedly — an early visual
+    warning that any average relationship over this period is weak or unstable.
+  </p>
+
+  <h2>2 · Stationarity</h2>
+  <div id="tbl-stationarity"></div>
+  <p class="note">
+    Log levels are non-stationary or inconclusive; first differences are
+    cleanly stationary. The VARs are therefore estimated in differences
+    (validated against H3's cointegration test below).
+  </p>
+
+  <h2>3 · Lag selection &amp; VAR diagnostics (primary window)</h2>
+  <div id="tbl-lags"></div>
+  <div id="tbl-var"></div>
+
+  <h2>4 · Granger causality</h2>
+  <h3>Primary window (2020–2025)</h3>
+  <div id="tbl-granger-primary"></div>
+  <h3>Robustness window (2015–2025)</h3>
+  <div id="tbl-granger-robust"></div>
+  <h3>Sensitivity: interpolated month excluded</h3>
+  <div id="tbl-granger-sens"></div>
+  <p class="note" id="sens-note"></p>
+
+  <h2>5 · Cointegration (Johansen trace)</h2>
+  <div id="tbl-johansen"></div>
+
+  <h2>6 · Impulse responses (bivariate VAR, primary window)</h2>
+  <div id="chart-irf-ms" class="chart"></div>
+  <div id="chart-irf-sm" class="chart"></div>
+
+  <h2>7 · Forecast-error variance decomposition (h = 12)</h2>
+  <div id="tbl-fevd"></div>
+  <p class="note">
+    Reading: after 12 months, the share of each variable's forecast-error
+    variance attributable to each shock. Values near 1 on the diagonal mean
+    the variables are essentially self-driven at this frequency.
+  </p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    All values above are rendered directly from
+    <a href="assets/results.json">results.json</a>. To dispute a number,
+    dispute the pipeline: <code>src/milkenomics/</code>.
+  </div>
+</footer>
+
+<script defer>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const r = await Site.loadResults();
+    const P = r.windows.primary, R = r.windows.robustness;
+    document.getElementById("vintage").textContent =
+      `Data vintage ${r.meta.data_retrieved} · primary window ` +
+      `${P.start.slice(0,7)} to ${P.end.slice(0,7)} (n = ${P.n_obs}) · ` +
+      `${r.meta.n_interpolated} interpolated value(s).`;
+
+    // 1 Descriptives
+    Site.lineChart(document.getElementById("chart-real"), [
+      { ...Site.toXY(r.series.rmilk), name: "Real milk price (2020-01 $)",
+        line: { color: Site.PALETTE.milk } },
+      { ...Site.toXY(r.series.milk), name: "Nominal milk price",
+        line: { color: Site.PALETTE.aux, dash: "dot" } },
+    ], "Real vs. nominal milk price ($/gal)", ["$ per gallon"]);
+
+    Site.lineChart(document.getElementById("chart-yoy"), [
+      { ...Site.toXY(r.series.milk_yoy), name: "Milk YoY %",
+        line: { color: Site.PALETTE.milk } },
+      { ...Site.toXY(r.series.cpi_yoy), name: "CPI YoY %",
+        line: { color: Site.PALETTE.aux } },
+    ], "Year-over-year change (%)", ["%"]);
+
+    Site.lineChart(document.getElementById("chart-corr"), [
+      { ...Site.toXY(r.series.rolling_corr_12m), name: "12m rolling corr",
+        line: { color: Site.PALETTE.sent } },
+    ], "Rolling 12-month correlation: Δln real milk vs. Δ sentiment", ["ρ"]);
+
+    // 2 Stationarity
+    const statRows = Object.entries(r.stationarity).map(([series, t]) => ({ series, ...t }));
+    Site.buildTable(document.getElementById("tbl-stationarity"), [
+      { key: "series", label: "Series" }, { key: "n", label: "n" },
+      { key: "adf_stat", label: "ADF stat" }, { key: "adf_p", label: "ADF p" },
+      { key: "kpss_stat", label: "KPSS stat" }, { key: "kpss_p", label: "KPSS p" },
+      { key: "verdict", label: "Verdict" },
+    ], statRows);
+
+    // 3 Lags + VAR
+    const L = P.lag_selection;
+    Site.buildTable(document.getElementById("tbl-lags"), [
+      { key: "aic", label: "AIC" }, { key: "bic", label: "BIC" },
+      { key: "hqic", label: "HQIC" }, { key: "chosen", label: "Chosen p" },
+      { key: "criterion", label: "Criterion" },
+    ], [L]);
+    const varRows = ["bivariate", "trivariate"].map(m => ({
+      model: m, ...P.var[m],
+      ljung_box_p_lag12: Object.entries(P.var[m].ljung_box_p_lag12)
+        .map(([k, v]) => `${k}: ${v}`).join(" · "),
+    }));
+    Site.buildTable(document.getElementById("tbl-var"), [
+      { key: "model", label: "Model" }, { key: "order", label: "p" },
+      { key: "n", label: "n" }, { key: "stable", label: "Stable" },
+      { key: "max_eig_modulus", label: "Max |eig|" },
+      { key: "ljung_box_p_lag12", label: "Ljung–Box p (lag 12)" },
+    ], varRows);
+
+    // 4 Granger
+    const gCols = [
+      { key: "direction", label: "Direction" }, { key: "lags", label: "Lags" },
+      { key: "wald_stat", label: "Wald" }, { key: "p_value", label: "p" },
+      { key: "verdict_05", label: "α=0.05" }, { key: "verdict_10", label: "α=0.10" },
+    ];
+    const withModel = (w) => ["bivariate", "trivariate"].flatMap(
+      m => w.granger[m].map(t => ({ model: m, ...t })));
+    const gColsM = [{ key: "model", label: "Model" }, ...gCols];
+    Site.buildTable(document.getElementById("tbl-granger-primary"), gColsM, withModel(P));
+    Site.buildTable(document.getElementById("tbl-granger-robust"), gColsM, withModel(R));
+    Site.buildTable(document.getElementById("tbl-granger-sens"), gCols,
+      r.sensitivity.granger_trivariate);
+    document.getElementById("sens-note").textContent =
+      `Months dropped: ${r.sensitivity.dropped_months.join(", ")}. ` +
+      (r.sensitivity.verdicts_flipped.length === 0
+        ? "No verdicts changed — the interpolation is inconsequential."
+        : `Verdicts flipped for: ${r.sensitivity.verdicts_flipped.join("; ")}.`);
+
+    // 5 Johansen
+    const J = P.johansen;
+    Site.buildTable(document.getElementById("tbl-johansen"), [
+      { key: "h0", label: "H0: rank ≤" }, { key: "trace", label: "Trace stat" },
+      { key: "cv", label: "95% critical value" }, { key: "decision", label: "Decision" },
+    ], J.trace_stats.map((t, i) => ({
+      h0: i, trace: t, cv: J.crit_vals_95[i],
+      decision: t > J.crit_vals_95[i] ? "reject" : "fail to reject",
+    })));
+
+    // 6 IRFs
+    Site.irfChart(document.getElementById("chart-irf-ms"),
+      P.irf.responses["dln_rmilk->d_sent"],
+      "Response of Δ sentiment to a one-s.d. real milk price shock");
+    Site.irfChart(document.getElementById("chart-irf-sm"),
+      P.irf.responses["d_sent->dln_rmilk"],
+      "Response of Δln real milk price to a one-s.d. sentiment shock");
+
+    // 7 FEVD
+    const F = P.fevd.shares;
+    Site.buildTable(document.getElementById("tbl-fevd"), [
+      { key: "variable", label: "Variance of" },
+      { key: "s_milk", label: "Share from milk shock" },
+      { key: "s_sent", label: "Share from sentiment shock" },
+    ], Object.entries(F).map(([variable, s]) => ({
+      variable, s_milk: s["dln_rmilk"], s_sent: s["d_sent"],
+    })));
+  } catch (e) { Site.showError(e); }
+});
+</script>
+</body>
+</html>

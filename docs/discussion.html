@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discussion — Milkenomics Index</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">milkenomics<span>·index</span></a>
+    <nav>
+      <a href="index.html">Overview</a>
+      <a href="methodology.html">Methodology</a>
+      <a href="results.html">Results</a>
+      <a class="active" href="discussion.html">Discussion</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Discussion</h1>
+  <p class="lede">
+    Discussion here follows the scientific method, not vibes. Comments are
+    powered by <a href="https://github.com/ezrazhang7/milkenomics-index/discussions">GitHub
+    Discussions</a> — everything posted below is a public, searchable
+    Discussion thread in the repository.
+  </p>
+
+  <h2>House rules</h2>
+  <div class="card">
+    <p>Structure substantive posts as:</p>
+    <blockquote>
+      <strong>Claim</strong> → what you assert is true or wrong.<br>
+      <strong>Evidence</strong> → the numbers, chart, or output supporting it.<br>
+      <strong>Method</strong> → exactly how you produced that evidence
+      (ideally: a command against this repo, or a diff).<br>
+      <strong>Limitations</strong> → what your evidence does <em>not</em> establish.
+    </blockquote>
+    <ul>
+      <li><strong>Replications are the most valued contribution</strong> —
+        successful or failed. "I re-ran the pipeline with p = 4 and H1 still
+        fails" is gold.</li>
+      <li>Attacks on methods are welcome; attacks on people are not.</li>
+      <li>Pre-registered vs. exploratory matters: proposing a new test after
+        seeing the data is fine — label it exploratory and it can be
+        pre-registered for the next data vintage.</li>
+      <li>"This feels wrong" is a fine starting intuition — pair it with a
+        testable version before expecting a change to the analysis.</li>
+    </ul>
+    <p class="note">
+      Suggested categories on GitHub: <em>Hypotheses</em> (propose/refine),
+      <em>Replications</em>, <em>Methods</em>, <em>General</em>.
+    </p>
+  </div>
+
+  <h2>Comment thread</h2>
+  <p class="note">
+    Commenting requires a GitHub account (that's the identity layer — no
+    separate signup, no ads, no tracking beyond GitHub's own).
+  </p>
+  <!--
+    giscus (https://giscus.app) bridges this page to GitHub Discussions.
+    Maintainer setup (one time):
+      1. Repo Settings → enable Discussions (already enabled via API).
+      2. Install the giscus GitHub App on this repository.
+      3. Open https://giscus.app, select ezrazhang7/milkenomics-index, mapping
+         "pathname", copy the generated data-repo-id / data-category /
+         data-category-id values into the attributes below.
+  -->
+  <div class="giscus"></div>
+  <script src="https://giscus.app/client.js"
+        data-repo="ezrazhang7/milkenomics-index"
+        data-repo-id="REPLACE_WITH_GISCUS_REPO_ID"
+        data-category="General"
+        data-category-id="REPLACE_WITH_GISCUS_CATEGORY_ID"
+        data-mapping="pathname"
+        data-strict="0"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="top"
+        data-theme="light"
+        data-lang="en"
+        crossorigin="anonymous"
+        async>
+  </script>
+  <p class="note">
+    If the widget above is blank, the giscus app hasn't been configured yet —
+    use the
+    <a href="https://github.com/ezrazhang7/milkenomics-index/discussions">Discussions
+    tab on GitHub</a> directly in the meantime.
+  </p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    Moderation: posts violating the house rules are answered once with a
+    pointer here, then hidden if repeated. Disagreement is never a violation.
+  </div>
+</footer>
+</body>
+</html>

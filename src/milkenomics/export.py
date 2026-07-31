@@ -27,5 +27,11 @@ def write_results(payload: dict) -> None:
     payload["meta"]["data_retrieved"] = DATA_RETRIEVED
     payload["meta"]["citations"] = [s.citation for s in SERIES.values()]
     path = RESULTS_DIR / "results.json"
-    path.write_text(json.dumps(payload, indent=1) + "\n")
-    print(f"wrote {path} ({path.stat().st_size/1024:.1f} KiB)")
+    text = json.dumps(payload, indent=1) + "\n"
+    path.write_text(text)
+    # Mirror for the static site: GitHub Pages serves only /docs, so the site
+    # reads this copy. results/results.json remains the canonical artifact.
+    mirror = RESULTS_DIR.parent / "docs" / "assets" / "results.json"
+    mirror.parent.mkdir(parents=True, exist_ok=True)
+    mirror.write_text(text)
+    print(f"wrote {path} ({path.stat().st_size/1024:.1f} KiB) and mirrored to {mirror}")
