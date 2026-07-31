@@ -28,7 +28,15 @@ const Site = (() => {
     legend: { orientation: "h", y: -0.2 },
   };
 
+  function plotlyMissing(el) {
+    if (typeof Plotly !== "undefined") return false;
+    el.innerHTML = '<p class="note">Chart unavailable (Plotly CDN failed to load); ' +
+      'the underlying numbers are in <a href="assets/results.json">results.json</a>.</p>';
+    return true;
+  }
+
   function lineChart(el, traces, title, yTitles) {
+    if (plotlyMissing(el)) return;
     const layout = { ...LAYOUT, title: { text: title, font: { size: 14 } } };
     if (yTitles) {
       layout.yaxis = { title: yTitles[0] };
